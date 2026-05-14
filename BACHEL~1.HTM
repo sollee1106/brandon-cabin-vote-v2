@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#0a0a0b" />
+<title>Operation: Last Stand — Command Center</title>
+<style>
+  :root {
+    --bg-0: #07070a;
+    --bg-1: #0f0f14;
+    --bg-2: #16161e;
+    --bg-3: #1d1d27;
+    --line: rgba(255,255,255,0.06);
+    --line-2: rgba(255,255,255,0.10);
+    --text: #f5f5f7;
+    --text-dim: #a1a1aa;
+    --text-faint: #6b6b76;
+    --accent: #f5b342;
+    --accent-2: #ff8a3d;
+    --accent-glow: rgba(245, 179, 66, 0.35);
+    --good: #3ee08a;
+    --bad: #ef4444;
+    --casino: #b87cff;
+    --hike: #3ee08a;
+    --cabin: #f5b342;
+    --bar: #ff5d8f;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-0);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(245,179,66,0.08), transparent 50%),
+      radial-gradient(circle at 90% 100%, rgba(184,124,255,0.06), transparent 45%),
+      var(--bg-0);
+  }
+  .app { max-width: 480px; margin: 0 auto; padding: 24px 18px 80px; }
+
+  /* HEADER */
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center;
+    box-shadow: 0 8px 22px var(--accent-glow);
+  }
+  .brand-mark svg { width: 20px; height: 20px; color: #1a1207; }
+  .brand-name { font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text); }
+  .brand-sub { font-size: 11px; color: var(--text-faint); letter-spacing: 0.05em; margin-top: 2px; }
+  .live-dot {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--text-dim);
+    background: var(--bg-2); border: 1px solid var(--line);
+    padding: 6px 10px; border-radius: 999px;
+  }
+  .live-dot::before {
+    content: ''; width: 6px; height: 6px;
+    background: var(--bad); border-radius: 50%;
+    box-shadow: 0 0 0 4px rgba(239,68,68,0.20);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  /* HERO */
+  .hero-card {
+    position: relative;
+    background: radial-gradient(circle at 100% 0%, rgba(245,179,66,0.18), transparent 60%),
+      linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--line); border-radius: 22px; padding: 22px 20px; overflow: hidden;
+  }
+  .hero-card::before {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 160px; height: 160px;
+    background: radial-gradient(circle, rgba(245,179,66,0.25), transparent 60%);
+    filter: blur(20px); pointer-events: none;
+  }
+  .hero-tag {
+    display: inline-block; font-size: 10px; font-weight: 700;
+    letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--bad); background: rgba(239,68,68,0.10);
+    border: 1px solid rgba(239,68,68,0.25); padding: 5px 10px; border-radius: 6px;
+  }
+  .hero-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; margin: 14px 0 4px; }
+  .hero-sub { color: var(--text-dim); font-size: 13px; margin-bottom: 18px; }
+  .countdown { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 16px; }
+  .cd-cell {
+    background: rgba(255,255,255,0.03); border: 1px solid var(--line);
+    border-radius: 12px; padding: 12px 6px; text-align: center;
+  }
+  .cd-num { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--text); line-height: 1; }
+  .cd-lbl { font-size: 10px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.1em; margin-top: 6px; }
+  .countdown-label { display: flex; align-items: center; gap: 8px; color: var(--text-faint); font-size: 11px; text-transform: uppercase; letter-spacing: 0.12em; font-weight: 600; }
+  .countdown-label svg { width: 12px; height: 12px; color: var(--accent); }
+
+  /* CARDS */
+  .vote-cards { display: flex; flex-direction: column; gap: 10px; }
+  .vote-card {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px; transition: all 0.25s; position: relative;
+  }
+  .vote-card.picked {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 8px 24px rgba(245,179,66,0.18);
+    background: linear-gradient(180deg, rgba(245,179,66,0.06), var(--bg-2));
+  }
+  .vote-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .vote-name { font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+  .vote-link {
+    display: inline-flex; align-items: center; gap: 4px; color: var(--text-faint);
+    text-decoration: none; font-size: 11px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; background: var(--bg-3); padding: 5px 9px;
+    border-radius: 6px; border: 1px solid var(--line); transition: all 0.15s; white-space: nowrap;
+  }
+  .vote-link:hover { color: var(--accent); border-color: rgba(245,179,66,0.30); }
+  .vote-link svg { width: 11px; height: 11px; }
+  .vote-stats { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .vote-stat {
+    font-size: 11px; background: var(--bg-3); border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 8px; color: var(--text-dim); font-weight: 600;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .vote-stat svg { width: 11px; height: 11px; color: var(--text-faint); }
+  .vote-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; line-height: 1.4; color: var(--text-dim); padding: 4px 0; }
+  .vote-row svg { width: 14px; height: 14px; flex-shrink: 0; margin-top: 2px; }
+  .vote-row.pro svg { color: var(--good); }
+  .vote-row.warn svg { color: var(--accent); }
+  .vote-badge {
+    position: absolute; top: -8px; right: 14px;
+    background: var(--accent); color: #1a1207;
+    font-size: 9px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.12em; padding: 4px 8px; border-radius: 4px; display: none;
+  }
+  .vote-card.picked .vote-badge { display: block; }
+
+  /* SECTION */
+  .section { margin-top: 28px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; padding: 0 4px; }
+  .section-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .section-meta { font-size: 11px; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.1em; }
+
+  /* GOALS */
+  .goals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .goal {
+    background: var(--bg-2); border: 1px solid var(--line); border-radius: 16px;
+    padding: 14px 14px 12px; cursor: pointer; transition: all 0.2s;
+    user-select: none; position: relative; overflow: hidden;
+  }
+  .goal:active { transform: scale(0.98); }
+  .goal-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 10px; }
+  .goal-icon svg { width: 18px; height: 18px; }
+  .goal[data-type="hike"] .goal-icon { background: rgba(62,224,138,0.12); color: var(--hike); }
+  .goal[data-type="stay"] .goal-icon { background: rgba(245,179,66,0.12); color: var(--cabin); }
+  .goal[data-type="bar"] .goal-icon { background: rgba(255,93,143,0.12); color: var(--bar); }
+  .goal[data-type="casino"] .goal-icon { background: rgba(184,124,255,0.12); color: var(--casino); }
+  .goal-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .goal-sub { font-size: 11px; color: var(--text-faint); line-height: 1.35; }
+  .goal-check {
+    position: absolute; top: 12px; right: 12px;
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1.5px solid var(--line-2); background: var(--bg-3);
+    display: grid; place-items: center; transition: all 0.2s;
+  }
+  .goal-check svg { width: 12px; height: 12px; color: transparent; transition: color 0.2s; }
+  .goal.done .goal-check { background: var(--good); border-color: var(--good); }
+  .goal.done .goal-check svg { color: #062810; }
+  .goal.done { border-color: rgba(62,224,138,0.30); }
+  .goals-progress { margin-top: 12px; height: 4px; background: var(--bg-2); border-radius: 2px; overflow: hidden; }
+  .goals-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--good)); transition: width 0.4s ease; }
+
+  /* TIMELINE */
+  .timeline { position: relative; padding-left: 26px; }
+  .timeline::before {
+    content: ''; position: absolute; left: 9px; top: 8px; bottom: 8px;
+    width: 2px; background: linear-gradient(180deg, var(--line-2), var(--line));
+  }
+  .day-divider {
+    margin: 18px 0 12px -26px; padding-left: 26px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.15em; color: var(--text-faint); position: relative;
+  }
+  .day-divider:first-child { margin-top: 0; }
+  .day-divider span { background: var(--bg-0); padding-right: 8px; }
+  .tl-item { position: relative; margin-bottom: 12px; }
+  .tl-dot {
+    position: absolute; left: -22px; top: 18px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--bg-1); border: 2px solid var(--accent); z-index: 2;
+  }
+  .tl-item[data-type="casino"] .tl-dot { border-color: var(--casino); }
+  .tl-item[data-type="hike"] .tl-dot { border-color: var(--hike); }
+  .tl-item[data-type="cabin"] .tl-dot { border-color: var(--cabin); }
+  .tl-item[data-type="bar"] .tl-dot { border-color: var(--bar); }
+  .tl-card {
+    background: var(--bg-2); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px; cursor: pointer; transition: all 0.2s;
+  }
+  .tl-card:active { transform: scale(0.99); }
+  .tl-card.expanded { border-color: var(--line-2); }
+  .tl-row { display: flex; align-items: flex-start; gap: 12px; }
+  .tl-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+  .tl-icon svg { width: 18px; height: 18px; }
+  .tl-item[data-type="casino"] .tl-icon { background: rgba(184,124,255,0.12); color: var(--casino); }
+  .tl-item[data-type="hike"] .tl-icon { background: rgba(62,224,138,0.12); color: var(--hike); }
+  .tl-item[data-type="cabin"] .tl-icon { background: rgba(245,179,66,0.12); color: var(--cabin); }
+  .tl-item[data-type="bar"] .tl-icon { background: rgba(255,93,143,0.12); color: var(--bar); }
+  .tl-meta { flex: 1; min-width: 0; }
+  .tl-time { font-size: 11px; color: var(--text-faint); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px; }
+  .tl-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .tl-tag {
+    display: inline-block; font-size: 10px; margin-left: 6px;
+    padding: 2px 6px; border-radius: 4px; background: var(--bg-3);
+    color: var(--text-faint); font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; vertical-align: middle;
+  }
+  .tl-detail {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line);
+    font-size: 12.5px; color: var(--text-dim); line-height: 1.5; display: none;
+  }
+  .tl-card.expanded .tl-detail { display: block; }
+  .tl-chevron { color: var(--text-faint); transition: transform 0.2s; }
+  .tl-card.expanded .tl-chevron { transform: rotate(180deg); }
+
+  /* PACKING */
+  .pack-list { background: var(--bg-2); border: 1px solid var(--line); border-radius: 16px; padding: 6px 14px; }
+  .pack-item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 0;
+    border-bottom: 1px solid var(--line); cursor: pointer; user-select: none;
+  }
+  .pack-item:last-child { border-bottom: none; }
+  .pack-check {
+    width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--line-2);
+    background: var(--bg-3); flex-shrink: 0; display: grid; place-items: center; transition: all 0.15s;
+  }
+  .pack-check svg { width: 12px; height: 12px; color: transparent; }
+  .pack-item.done .pack-check { background: var(--accent); border-color: var(--accent); }
+  .pack-item.done .pack-check svg { color: #1a1207; }
+  .pack-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--bg-3); display: grid; place-items: center; color: var(--text-dim); flex-shrink: 0; }
+  .pack-icon svg { width: 16px; height: 16px; }
+  .pack-text { flex: 1; font-size: 13.5px; font-weight: 500; transition: all 0.15s; }
+  .pack-text-sub { font-size: 11px; color: var(--text-faint); margin-top: 2px; font-weight: 400; }
+  .pack-item.done .pack-text { color: var(--text-faint); text-decoration: line-through; }
+
+  /* FOOTER */
+  .footer { margin-top: 36px; text-align: center; color: var(--text-faint); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+  .footer span { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 13L2 9z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Operation: Last Stand</div>
+        <div class="brand-sub">Las Vegas · Jun 5–7</div>
+      </div>
+    </div>
+    <div class="live-dot">ACTIVE</div>
+  </div>
+
+  <!-- HERO / COUNTDOWN -->
+  <div class="hero-card">
+    <span class="hero-tag">🔞 DO NOT SHARE</span>
+    <div class="hero-title">The Point of No Return</div>
+    <div class="hero-sub">Strip Clubs · High Stakes · Hired Entertainment · Cover Stories</div>
+    <div class="countdown-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Until Brandon's last night of freedom
+    </div>
+    <div class="countdown" id="countdown">
+      <div class="cd-cell"><div class="cd-num" id="cd-d">--</div><div class="cd-lbl">Days</div></div>
+      <div class="cd-cell"><div class="cd-num" id="cd-h">--</div><div class="cd-lbl">Hrs</div></div>
+      <div class="cd-cell"><div class="cd-num" id="cd-m">--</div><div class="cd-lbl">Min</div></div>
+      <div class="cd-cell"><div class="cd-num" id="cd-s">--</div><div class="cd-lbl">Sec</div></div>
+    </div>
+  </div>
+
+  <!-- THE PENTHOUSE -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">The Penthouse</div>
+      <div class="section-meta">Secured</div>
+    </div>
+    <div class="vote-cards">
+      <div class="vote-card picked" style="cursor:default">
+        <div class="vote-badge">Booked</div>
+        <div class="vote-head">
+          <div class="vote-name">Aria Sky Suite — Strip-Facing</div>
+          <a class="vote-link" href="https://maps.google.com/?q=Aria+Resort+Casino+Las+Vegas" target="_blank" rel="noopener">
+            Map
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
+        <div class="vote-stats">
+          <span class="vote-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Sleeps 8 (or more)</span>
+          <span class="vote-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/></svg>Private bar</span>
+          <span class="vote-stat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Floor 55</span>
+        </div>
+        <div class="vote-row pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div><strong style="color:var(--text)">Check-in</strong> · Fri, Jun 5 at 4:00 PM — DO NOT TELL THE GIRLS WHERE WE'RE STAYING</div></div>
+        <div class="vote-row pro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><div><strong style="color:var(--text)">Check-out</strong> · Sun, Jun 7 at 12:00 PM (or whenever we surface)</div></div>
+        <div class="vote-row warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div><strong style="color:var(--text)">IMPORTANT</strong> · Phones on airplane mode after 10 PM. No exceptions.</div></div>
+        <div class="vote-row warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><div><strong style="color:var(--text)">COVER STORY</strong> · "Just a quiet cabin trip, nothing crazy." Rehearse it.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 OBJECTIVES -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">The 5 Objectives</div>
+      <div class="section-meta" id="goals-count">0 / 5</div>
+    </div>
+    <div class="goals" id="goals">
+      <div class="goal" data-type="casino" data-id="casino">
+        <div class="goal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/></svg>
+        </div>
+        <div class="goal-title">Lose Big</div>
+        <div class="goal-sub">High-roller table · $500/hand min</div>
+        <div class="goal-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="goal" data-type="bar" data-id="strip1">
+        <div class="goal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M7 10h10l-3 5h-4z"/><path d="M12 15v7"/><path d="M5 2h14l-2 8H7z"/></svg>
+        </div>
+        <div class="goal-title">Strip Club #1</div>
+        <div class="goal-sub">Sapphire · VIP entry locked</div>
+        <div class="goal-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="goal" data-type="hike" data-id="entertainment">
+        <div class="goal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <div class="goal-title">Private Show</div>
+        <div class="goal-sub">Hired entertainment · Suite only</div>
+        <div class="goal-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="goal" data-type="bar" data-id="strip2">
+        <div class="goal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 22h8"/><path d="M7 10h10l-3 5h-4z"/><path d="M12 15v7"/><path d="M5 2h14l-2 8H7z"/></svg>
+        </div>
+        <div class="goal-title">Strip Club #2</div>
+        <div class="goal-sub">Hustler · Bottle service</div>
+        <div class="goal-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+      <div class="goal" data-type="stay" data-id="blackout" style="grid-column: span 2;">
+        <div class="goal-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>
+        </div>
+        <div class="goal-title">Full Blackout Protocol</div>
+        <div class="goal-sub">Complete 48-hr communications blackout · What happens in Vegas...</div>
+        <div class="goal-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      </div>
+    </div>
+    <div class="goals-progress"><div class="goals-progress-fill" id="goals-bar" style="width: 0%"></div></div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">Op Schedule</div>
+      <div class="section-meta">Tap to decrypt</div>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </div>
+
+  <!-- PACKING -->
+  <div class="section">
+    <div class="section-head">
+      <div class="section-title">What to Bring</div>
+      <div class="section-meta" id="pack-count">0 / 0</div>
+    </div>
+    <div class="pack-list" id="packlist"></div>
+  </div>
+
+  <div class="footer">Best Man Mode · <span>Brandon</span> · What Happens Here, Stays Here</div>
+</div>
+
+<script>
+  // COUNTDOWN to Fri Jun 5 2026 4pm
+  const target = new Date(2026, 5, 5, 16, 0, 0).getTime();
+  const cdD = document.getElementById('cd-d'), cdH = document.getElementById('cd-h'),
+        cdM = document.getElementById('cd-m'), cdS = document.getElementById('cd-s');
+  function pad(n){ return String(Math.max(0,n)).padStart(2,'0'); }
+  function tick(){
+    let diff = Math.max(0, target - Date.now());
+    const d = Math.floor(diff/86400000); diff -= d*86400000;
+    const h = Math.floor(diff/3600000);  diff -= h*3600000;
+    const m = Math.floor(diff/60000);    diff -= m*60000;
+    const s = Math.floor(diff/1000);
+    cdD.textContent=pad(d); cdH.textContent=pad(h); cdM.textContent=pad(m); cdS.textContent=pad(s);
+  }
+  tick(); setInterval(tick,1000);
+
+  // STATE
+  const state = { goals:{casino:false,strip1:false,entertainment:false,strip2:false,blackout:false}, pack:{} };
+
+  // GOALS
+  const goalsEl = document.getElementById('goals');
+  const goalsCountEl = document.getElementById('goals-count');
+  const goalsBar = document.getElementById('goals-bar');
+  function renderGoals(){
+    let done=0, total=5;
+    goalsEl.querySelectorAll('.goal').forEach(g => {
+      if(state.goals[g.dataset.id]){ g.classList.add('done'); done++; }
+      else g.classList.remove('done');
+    });
+    goalsCountEl.textContent = done+' / '+total;
+    goalsBar.style.width = (done/total*100)+'%';
+  }
+  goalsEl.addEventListener('click', e => {
+    const g = e.target.closest('.goal'); if(!g) return;
+    state.goals[g.dataset.id] = !state.goals[g.dataset.id]; renderGoals();
+  });
+  renderGoals();
+
+  // TIMELINE
+  const tlData = [
+    { day: 'Friday · June 5', items: [
+      { id:'land', time:'3:00 PM', title:'Land & Regroup', type:'cabin', tag:'Arrival',
+        icon:'<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21 4 19 2c-2-2-4-2-5.5-.5L10 5 1.8 6.2c-.5.1-.9.5-.8 1l.5 3c.1.5.5.8 1 .8H5L4 11h5l2-4 2 4h5l-.2 1.2z"/>',
+        detail:"Touch down at Harry Reid. DO NOT check your location with anyone. Split into two Ubers to the Aria — keep the room number between us." },
+      { id:'checkin', time:'4:00 PM', title:'Penthouse Check-In', type:'cabin', tag:'Secure',
+        icon:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+        detail:"55th floor. Private bar already stocked. First order of business: phones to airplane mode, drinks in hand, review cover story as a group. We all say 'cabin trip, Harpers Ferry, very chill.'" },
+      { id:'pregame', time:'6:00 PM', title:'Suite Pre-Game', type:'cabin', tag:'Warm-Up',
+        icon:'<path d="M8 22h8"/><path d="M7 10h10l-3 5h-4z"/><path d="M12 15v7"/><path d="M5 2h14l-2 8H7z"/>',
+        detail:"Drinks, music, get the energy up. Pool order just in case it's still light out. This is also when we brief the private entertainment on the 9 PM slot — do not let Brandon know in advance." },
+      { id:'privateshow', time:'9:00 PM', title:'Private Show — Suite', type:'bar', tag:'★ Booked',
+        icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        detail:"Hired entertainment arrives at 9 PM sharp. Three of them. Two-hour engagement, paid in full, cash only. Everyone tips well. DO NOT post anything, I mean it." },
+      { id:'sapphire', time:'11:30 PM', title:'Sapphire Las Vegas', type:'bar', tag:'Strip Club',
+        icon:'<path d="M12 2a5 5 0 1 0 5 5A5 5 0 0 0 12 2zm0 8a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm9 11v-1a7 7 0 0 0-7-7h-4a7 7 0 0 0-7 7v1"/>',
+        detail:"World's largest strip club. VIP section reserved under 'Johnson' (don't ask). Minimum spend per head: $300. Bring cash — they do take cards but let's not leave a paper trail." }
+    ]},
+    { day: 'Saturday · June 6', items: [
+      { id:'surface', time:'12:00 PM', title:'Surface & Assess Damages', type:'cabin', tag:'Recovery',
+        icon:'<path d="M12 2 4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7z"/>',
+        detail:"Noon wakeup call. Room service. Mandatory roll call — confirm all assets are accounted for. No one talks about last night until we agree on the story." },
+      { id:'dayclub', time:'2:00 PM', title:'Marquee Dayclub', type:'hike', tag:'Pool Party',
+        icon:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+        detail:"Marquee at the Cosmopolitan. Bottle service reserved. Take photos here — this is the one we can show the partners. Keep it tasteful, it's 2 PM." },
+      { id:'steak', time:'7:00 PM', title:'Carbone Dinner', type:'cabin', tag:'Big Spend',
+        icon:'<path d="M3 7h18l-2 13H5z"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+        detail:"Carbone at the Aria. This is the 'nice dinner' we mention when asked what we did. $300/head minimum. Worth it. Brandon is NOT paying for anything tonight." },
+      { id:'highroller', time:'9:30 PM', title:'High-Stakes Poker Room', type:'casino', tag:'★ $500 Min',
+        icon:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/>',
+        detail:"Aria high-limit room. $500/hand minimum at the blackjack table. Set your real budget before you sit down but keep it to yourself. Brandon gets a $1,000 stake from the group — it's the rules." },
+      { id:'hustler', time:'1:00 AM', title:'Hustler Club', type:'bar', tag:'Strip Club',
+        icon:'<path d="M12 2a5 5 0 1 0 5 5A5 5 0 0 0 12 2zm0 8a3 3 0 1 1 3-3 3 3 0 0 1-3 3zm9 11v-1a7 7 0 0 0-7-7h-4a7 7 0 0 0-7 7v1"/>',
+        detail:"Second club of the weekend. Bottle service reserved. This is where Brandon gets the full treatment — lap dances paid for by the group. Budget: $200/head for the table. Cash only." },
+      { id:'blackout', time:'4:00 AM', title:'Blackout Protocol Initiated', type:'cabin', tag:'Dark',
+        icon:'<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/>',
+        detail:"Whatever happens after 4 AM is classified. Not to be discussed. Not with each other, not with partners, not ever. The suite does not exist. We were never here." }
+    ]},
+    { day: 'Sunday · June 7', items: [
+      { id:'crawlout', time:'10:00 AM', title:'Crawl Out of the Suite', type:'cabin', tag:'Survival',
+        icon:'<path d="M12 2 4 7v6c0 5 3.5 8.5 8 9 4.5-.5 8-4 8-9V7z"/>',
+        detail:"Pepto, Advil, $40 room service breakfast. Delete photos from your camera roll that should not exist. Review the approved cover story one final time as a group." },
+      { id:'checkout2', time:'12:00 PM', title:'Check-Out & Scatter', type:'cabin', tag:'Hard Stop',
+        icon:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
+        detail:"Leave in separate Ubers. Do not be photographed together at the airport. When asked how the trip was: 'Really chill, just the guys, nothing crazy.' Say it with eye contact." }
+    ]}
+  ];
+
+  const tlEl = document.getElementById('timeline');
+  let tlHTML = '';
+  tlData.forEach(group => {
+    tlHTML += '<div class="day-divider"><span>' + group.day + '</span></div>';
+    group.items.forEach(it => {
+      tlHTML += `<div class="tl-item" data-type="${it.type}"><div class="tl-dot"></div>
+        <div class="tl-card" data-id="${it.id}">
+          <div class="tl-row">
+            <div class="tl-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${it.icon}</svg></div>
+            <div class="tl-meta"><div class="tl-time">${it.time}</div>
+              <div class="tl-title">${it.title}<span class="tl-tag">${it.tag}</span></div></div>
+            <div class="tl-chevron"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></div>
+          </div>
+          <div class="tl-detail">${it.detail}</div>
+        </div></div>`;
+    });
+  });
+  tlEl.innerHTML = tlHTML;
+  tlEl.addEventListener('click', e => {
+    const card = e.target.closest('.tl-card'); if(!card) return;
+    card.classList.toggle('expanded');
+  });
+
+  // PACKING LIST
+  const packData = [
+    { id:'cash',    text:'Cash — a lot of it',               sub:'ATM fees are $10+. Pre-withdraw. Untraceable. All of it.',       icon:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>' },
+    { id:'ring',    text:'Leave the ring at home',           sub:'Seriously. Leave it at home.',                                  icon:'<circle cx="12" cy="12" r="10"/><path d="M8 12h8"/>' },
+    { id:'burner',  text:'Burner phone or airplane mode',    sub:'Do not be findable. This is non-negotiable.',                   icon:'<rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>' },
+    { id:'story',   text:'Memorized cover story',            sub:'"Cabin in Harpers Ferry. Very quiet. Just relaxed." Say it now.', icon:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/>' },
+    { id:'bail',    text:'Emergency bail fund',              sub:'$500 per person, pooled. Just in case. Do not ask why.',         icon:'<rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' },
+    { id:'outfit',  text:'Going-out outfit (two nights)',    sub:'You will need it. Both nights. Pack accordingly.',              icon:'<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>' },
+    { id:'pepto',   text:'Pepto, Advil, Gatorade',           sub:'Sunday morning will be rough. Come prepared.',                  icon:'<path d="M8 2h8v3l-1 1v15a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2V6L8 5z"/>' },
+    { id:'delete',  text:'Delete photos before landing',     sub:'Go through your camera roll on the plane. All of it.',          icon:'<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>' }
+  ];
+
+  const packEl = document.getElementById('packlist');
+  const packCount = document.getElementById('pack-count');
+  packEl.innerHTML = packData.map(p => `
+    <div class="pack-item" data-id="${p.id}">
+      <div class="pack-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></div>
+      <div class="pack-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p.icon}</svg></div>
+      <div class="pack-text">${p.text}<div class="pack-text-sub">${p.sub}</div></div>
+    </div>`).join('');
+
+  function renderPack(){
+    let done=0;
+    packEl.querySelectorAll('.pack-item').forEach(it => {
+      if(state.pack[it.dataset.id]){ it.classList.add('done'); done++; }
+      else it.classList.remove('done');
+    });
+    packCount.textContent = done+' / '+packData.length;
+  }
+  packEl.addEventListener('click', e => {
+    const it = e.target.closest('.pack-item'); if(!it) return;
+    state.pack[it.dataset.id] = !state.pack[it.dataset.id]; renderPack();
+  });
+  renderPack();
+</script>
+</body>
+</html>
